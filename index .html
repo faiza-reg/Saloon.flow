@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SalonFlow Pro | Royal Cuts Salon</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    /* Smooth touch scrolling */
+    .scroll-smooth-touch {
+      -webkit-overflow-scrolling: touch;
+    }
+    /* Active tab pill */
+    .tab-btn {
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0f172a;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+    }
+    /* Modal safety: never block clicks when hidden */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+      pointer-events: none;
+    }
+    .modal-backdrop.open {
+      display: flex;
+      pointer-events: auto;
+    }
+    /* Toast notification */
+    #toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 60;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    /* Hide scrollbar cleanly for horizontal pills */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100">
+
+  <!-- App Shell -->
+  <div class="max-w-md mx-auto min-h-screen flex flex-col bg-slate-900 shadow-2xl relative pb-20">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-extrabold text-lg shrink-0 shadow-lg">
+          <i class="fa-solid fa-scissors"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerSalonName" class="text-base font-bold text-white truncate leading-tight">Royal Cuts Salon</h1>
+          <p class="text-[11px] text-amber-400 font-medium tracking-wide uppercase">SalonFlow Pro</p>
+        </div>
+      </div>
+
+      <!-- Mode Switch Button -->
+      <button type="button" id="ownerToggleBtn"
+        class="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-800 hover:bg-slate-700 active:scale-95 transition flex items-center gap-1.5 text-slate-200 shrink-0 cursor-pointer">
+        <i id="ownerToggleIcon" class="fa-solid fa-lock text-amber-400"></i>
+        <span id="ownerToggleText">Owner</span>
+      </button>
+    </header>
+
+    <!-- ==================== CUSTOMER VIEW ==================== -->
+    <main id="customerView" class="flex-1 px-4 py-4 space-y-5">
+
+      <!-- Active Offers Carousel -->
+      <section id="customerOffersSection" class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+            <i class="fa-solid fa-tag"></i> Active Offers
+          </h2>
+          <span class="text-[11px] text-slate-400">Auto-applied on booking</span>
+        </div>
+        <div id="customerOffersList" class="flex gap-3 overflow-x-auto no-scrollbar pb-1 scroll-smooth-touch">
+          <!-- Injected via JS -->
+        </div>
+      </section>
+
+      <!-- Customer Sub-Navigation Tabs -->
+      <div class="grid grid-cols-2 gap-2 bg-slate-950/70 p-1.5 rounded-2xl border border-slate-800">
+        <button type="button" data-cust-tab="ratecard" class="tab-btn active py-2.5 rounded-xl text-sm flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-list-ul"></i> Rate Card
+        </button>
+        <button type="button" data-cust-tab="book" class="tab-btn py-2.5 rounded-xl text-sm text-slate-300 flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-regular fa-calendar-check"></i> Book Now
+          <span id="cartCountBadge" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-slate-950 text-amber-400 font-bold">0</span>
+        </button>
+      </div>
+
+      <!-- Rate Card Tab -->
+      <section id="custTabRatecard" class="space-y-3">
+        <!-- Category Filter Chips -->
+        <div id="categoryFilters" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          <!-- Injected via JS -->
+        </div>
+
+        <!-- Services List -->
+        <div id="customerServicesList" class="space-y-2.5">
+          <!-- Injected via JS -->
+        </div>
+      </section>
+
+      <!-- Booking Form Tab -->
+      <section id="custTabBook" class="hidden space-y-4">
+        <!-- Selected Services Summary -->
+        <div class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">Selected Services</h3>
+            <button type="button" id="clearCartBtn" class="text-xs text-rose-400 hover:text-rose-300 font-medium cursor-pointer">Clear All</button>
+          </div>
+          <div id="selectedServicesSummary" class="space-y-2 text-sm text-slate-300">
+            <!-- Injected via JS -->
+          </div>
+          <div id="bookingPriceBreakdown" class="pt-3 border-t border-slate-700/80 space-y-1.5 text-sm hidden">
+            <div class="flex justify-between text-slate-400">
+              <span>Subtotal</span>
+              <span id="bkSubtotal">₹0</span>
+            </div>
+            <div id="bkDiscountRow" class="flex justify-between text-emerald-400 hidden">
+              <span id="bkDiscountLabel">Offer Discount</span>
+              <span id="bkDiscountAmount">-₹0</span>
+            </div>
+            <div id="bkFreeAddonRow" class="flex justify-between text-amber-300 hidden">
+              <span>Free Add-on</span>
+              <span id="bkFreeAddonText" class="font-medium text-right max-w-[60%]"></span>
+            </div>
+            <div class="flex justify-between text-base font-bold text-white pt-1.5 border-t border-slate-700/60">
+              <span>Total Payable</span>
+              <span id="bkTotal" class="text-amber-400">₹0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Apply Offer Selector -->
+        <div class="bg-slate-800/50 border border-slate-700/70 rounded-2xl p-4 space-y-2">
+          <label for="bookingOfferSelect" class="text-xs font-bold uppercase tracking-wider text-slate-400 block">Apply Offer</label>
+          <select id="bookingOfferSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+            <option value="">No offer selected</option>
+          </select>
+        </div>
+
+        <!-- Customer Details Form -->
+        <form id="bookingForm" class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-4 space-y-3.5">
+          <h3 class="text-sm font-bold text-white">Your Details</h3>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">Full Name *</label>
+            <input type="text" id="custName" required placeholder="e.g. Rahul Sharma"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">Phone Number *</label>
+            <input type="tel" id="custPhone" required placeholder="e.g. 9876543210"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Date *</label>
+              <input type="date" id="custDate" required
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Time *</label>
+              <input type="time" id="custTime" required
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+            </div>
+          </div>
+
+          <div class="pt-2 grid grid-cols-1 gap-2.5">
+            <button type="submit" id="saveBookingBtn"
+              class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-600 text-slate-950 font-bold text-sm shadow-lg active:scale-[0.99] transition flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-check-circle"></i> Confirm & Save Booking
+            </button>
+            <button type="button" id="whatsappBookingBtn"
+              class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg active:scale-[0.99] transition flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-brands fa-whatsapp text-lg"></i> Save & Send via WhatsApp
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <!-- ==================== OWNER DASHBOARD ==================== -->
+    <main id="ownerView" class="hidden flex-1 px-4 py-4 space-y-4">
+      <!-- Owner KPI Summary -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-gradient-to-br from-amber-500/20 to-amber-600/5 border border-amber-500/30 rounded-2xl p-3.5">
+          <p class="text-[11px] text-amber-300 font-semibold uppercase">Today's Income</p>
+          <p id="kpiTodayIncome" class="text-2xl font-extrabold text-white mt-1">₹0</p>
+          <p id="kpiTodayCompleted" class="text-[11px] text-slate-400 mt-0.5">0 completed today</p>
+        </div>
+        <div class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-3.5">
+          <p class="text-[11px] text-slate-400 font-semibold uppercase">Total Pending</p>
+          <p id="kpiPendingCount" class="text-2xl font-extrabold text-white mt-1">0</p>
+          <p id="kpiTotalRevenue" class="text-[11px] text-emerald-400 mt-0.5">Total: ₹0</p>
+        </div>
+      </div>
+
+      <!-- Owner Tabs -->
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar bg-slate-950/70 p-1.5 rounded-2xl border border-slate-800">
+        <button type="button" data-owner-tab="bookings" class="tab-btn active px-3.5 py-2 rounded-xl text-xs whitespace-nowrap cursor-pointer">Bookings</button>
+        <button type="button" data-owner-tab="services" class="tab-btn px-3.5 py-2 rounded-xl text-xs text-slate-300 whitespace-nowrap cursor-pointer">Rate Card</button>
+        <button type="button" data-owner-tab="offers" class="tab-btn px-3.5 py-2 rounded-xl text-xs text-slate-300 whitespace-nowrap cursor-pointer">Offers</button>
+        <button type="button" data-owner-tab="settings" class="tab-btn px-3.5 py-2 rounded-xl text-xs text-slate-300 whitespace-nowrap cursor-pointer">Settings</button>
+      </div>
+
+      <!-- Owner: Bookings Tab -->
+      <section id="ownerTabBookings" class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Appointments</h3>
+          <span id="bookingsCountLabel" class="text-xs text-slate-400">0 total</span>
+        </div>
+        <div id="ownerBookingsList" class="space-y-3">
+          <!-- Injected via JS -->
+        </div>
+      </section>
+
+      <!-- Owner: Services / Rate Card Tab -->
+      <section id="ownerTabServices" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Manage Services</h3>
+          <button type="button" id="openAddServiceBtn"
+            class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95">
+            <i class="fa-solid fa-plus"></i> Add Service
+          </button>
+        </div>
+        <div id="ownerServicesList" class="space-y-2.5">
+          <!-- Injected via JS -->
+        </div>
+      </section>
+
+      <!-- Owner: Offers Tab -->
+      <section id="ownerTabOffers" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Manage Offers</h3>
+          <button type="button" id="openAddOfferBtn"
+            class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95">
+            <i class="fa-solid fa-plus"></i> Add Offer
+          </button>
+        </div>
+        <div id="ownerOffersList" class="space-y-2.5">
+          <!-- Injected via JS -->
+        </div>
+      </section>
+
+      <!-- Owner: Settings Tab -->
+      <section id="ownerTabSettings" class="hidden space-y-4">
+        <form id="settingsForm" class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-4 space-y-3.5">
+          <h3 class="text-sm font-bold text-white">Salon Settings</h3>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">Salon Name</label>
+            <input type="text" id="settingSalonName" required
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">WhatsApp Number (with country code, e.g. 919876543210)</label>
+            <input type="tel" id="settingWhatsapp" required
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm cursor-pointer active:scale-95">
+            Save Salon Details
+          </button>
+        </form>
+
+        <form id="changePinForm" class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-4 space-y-3.5">
+          <h3 class="text-sm font-bold text-white">Change 4-Digit Owner PIN</h3>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">Current PIN</label>
+            <input type="password" inputmode="numeric" maxlength="4" id="currentPinInput" required placeholder="••••"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white tracking-widest focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">New 4-Digit PIN</label>
+            <input type="password" inputmode="numeric" maxlength="4" id="newPinInput" required placeholder="••••"
+              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white tracking-widest focus:outline-none focus:border-amber-500" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm cursor-pointer active:scale-95">
+            Update PIN
+          </button>
+        </form>
+
+        <button type="button" id="logoutOwnerBtn"
+          class="w-full py-3 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-400 font-bold text-sm cursor-pointer active:scale-95 flex items-center justify-center gap-2">
+          <i class="fa-solid fa-right-from-bracket"></i> Lock Owner Dashboard
+        </button>
+      </section>
+    </main>
+
+    <!-- Floating Bottom Cart Bar (Customer Mode Only) -->
+    <div id="floatingCartBar" class="hidden fixed bottom-0 left-0 right-0 z-20 max-w-md mx-auto p-3 bg-slate-900/95 backdrop-blur border-t border-slate-800">
+      <button type="button" id="goToBookBtn"
+        class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-600 text-slate-950 font-bold text-sm flex items-center justify-between shadow-lg active:scale-[0.99] cursor-pointer">
+        <span id="floatCartText">0 services selected</span>
+        <span class="flex items-center gap-1.5">
+          <span id="floatCartTotal">₹0</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- PIN Lock Modal -->
+  <div id="pinModal" class="modal-backdrop">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-xs p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">Owner PIN Lock</h3>
+          <p class="text-xs text-slate-400">Default PIN: 1234</p>
+        </div>
+        <button type="button" data-close-modal="pinModal" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- PIN Dots -->
+      <div id="pinDots" class="flex justify-center gap-3 py-2">
+        <span class="w-3.5 h-3.5 rounded-full bg-slate-700 transition"></span>
+        <span class="w-3.5 h-3.5 rounded-full bg-slate-700 transition"></span>
+        <span class="w-3.5 h-3.5 rounded-full bg-slate-700 transition"></span>
+        <span class="w-3.5 h-3.5 rounded-full bg-slate-700 transition"></span>
+      </div>
+      <p id="pinErrorMsg" class="text-xs text-rose-400 text-center h-4"></p>
+
+      <!-- Touch Keypad -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <button type="button" data-pin-key="1" class="pin-key py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-amber-500 active:text-slate-950 font-bold text-lg text-white cursor-pointer">1</button>
+        <button type="button" data-pin-key="2" class="pin-key py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-amber-500 active:text-slate-950 font-bold text-lg text-white cursor-pointer">2</button>
+        <button type="button" data-pin-key="3" class="pin-key py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-amber-500 active:text-slate-950 font-bold text-lg text-white cursor-pointer">3</button>
+        <button type="button" data-pin-key="4" class="pin-key py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-amber-500 active:text-slate-950 font-bold text-lg text-white cursor-pointer">4</button>
+        <button type="button" data-pin-key="5" class="pin-key py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-amber-500 active:text-slate-950 font-bold text-lg text-white cursor-pointer">5</button>
+        <button type="button" data-pin-key="6" class="pin-key py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-amber-500 active:text-slate-950 font-bold text-lg text-white cursor-pointer">6</button>
+        <button type="button" data-pin-key="7" class="pin-key py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-amber-500 active:text-slate-950 font-bold text-lg text-white cursor-pointer">7</button>
+        <button type="button" data-pin-key="8" class="pin-key py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-amber-500 active:text-slate-950 font-bold text-lg text-white cursor-pointer">8</button>
+        <button type="button" data-pin-key="9" class="pin-key py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-amber-500 active:text-slate-950 font-bold text-lg text-white cursor-pointer">9</button>
+        <button type="button" data-pin-key="clear" class="pin-key py-3.5 rounded-2xl bg-slate-800/60 hover:bg-slate-700 text-xs font-semibold text-slate-300 cursor-pointer">Clear</button>
+        <button type="button" data-pin-key="0" class="pin-key py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-amber-500 active:text-slate-950 font-bold text-lg text-white cursor-pointer">0</button>
+        <button type="button" data-pin-key="back" class="pin-key py-3.5 rounded-2xl bg-slate-800/60 hover:bg-slate-700 text-slate-300 cursor-pointer"><i class="fa-solid fa-delete-left"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Service Modal -->
+  <div id="serviceModal" class="modal-backdrop">
+    <form id="serviceForm" class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-sm p-5 shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 id="serviceModalTitle" class="text-base font-bold text-white">Add Service</h3>
+        <button type="button" data-close-modal="serviceModal" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <input type="hidden" id="srvId" />
+      <div>
+        <label class="text-xs text-slate-400 block mb-1">Service Name *</label>
+        <input type="text" id="srvName" required placeholder="e.g. Classic Haircut"
+          class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Category *</label>
+          <select id="srvCategory" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+            <option value="Hair">Hair</option>
+            <option value="Beard">Beard</option>
+            <option value="Skin">Skin</option>
+            <option value="Spa">Spa</option>
+            <option value="Color">Color</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Price (₹) *</label>
+          <input type="number" id="srvPrice" required min="1" placeholder="250"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-slate-400 block mb-1">Duration (mins)</label>
+        <input type="number" id="srvDuration" min="5" placeholder="30"
+          class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+      </div>
+      <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm cursor-pointer active:scale-95">
+        Save Service
+      </button>
+    </form>
+  </div>
+
+  <!-- Add Offer Modal -->
+  <div id="offerModal" class="modal-backdrop">
+    <form id="offerForm" class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-sm p-5 shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Create Offer</h3>
+        <button type="button" data-close-modal="offerModal" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div>
+        <label class="text-xs text-slate-400 block mb-1">Offer Title *</label>
+        <input type="text" id="offTitle" required placeholder="e.g. Festive 20% Off"
+          class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Offer Type *</label>
+          <select id="offType" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+            <option value="percent">Percentage (%)</option>
+            <option value="flat">Flat Discount (₹)</option>
+            <option value="addon">Free Add-on</option>
+          </select>
+        </div>
+        <div>
+          <label id="offValueLabel" class="text-xs text-slate-400 block mb-1">Value (%)</label>
+          <input type="text" id="offValue" required placeholder="20"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-slate-400 block mb-1">Min Order Amount (₹)</label>
+        <input type="number" id="offMinOrder" min="0" value="0"
+          class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+      </div>
+      <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm cursor-pointer active:scale-95">
+        Save Offer
+      </button>
+    </form>
+  </div>
+
+  <!-- Toast Message -->
+  <div id="toast" class="bg-slate-800 border border-slate-700 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-2xl whitespace-nowrap"></div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'salonflow_pro_v2';
+      const SALT = 'RC_SALONFLOW_SALT_2026';
+
+      /**
+       * Simple salted hash fallback that works reliably on both HTTPS and non-HTTPS (file://, http://)
+       */
+      function simpleSaltedHash(pin) {
+        const str = SALT + ':' + String(pin) + ':' + SALT;
+        let h1 = 0xdeadbeef ^ str.length;
+        let h2 = 0x41c6ce57 ^ str.length;
+        for (let i = 0; i < str.length; i++) {
+          const ch = str.charCodeAt(i);
+          h1 = Math.imul(h1 ^ ch, 2654435761);
+          h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+      }
+
+      async function hashPin(pin) {
+        try {
+          if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+            const data = new TextEncoder().encode(SALT + ':' + String(pin));
+            const buf = await window.crypto.subtle.digest('SHA-256', data);
+            return 'sha256:' + Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+          }
+        } catch (err) {
+          // Fallback below
+        }
+        return 'fb:' + simpleSaltedHash(pin);
+      }
+
+      async function verifyPin(inputPin, storedHash) {
+        if (!storedHash) return false;
+        if (storedHash.startsWith('sha256:')) {
+          return (await hashPin(inputPin)) === storedHash;
+        }
+        return ('fb:' + simpleSaltedHash(inputPin)) === storedHash;
+      }
+
+      function getDefaultData() {
+        const todayStr = new Date().toISOString().split('T')[0];
+        return {
+          settings: {
+            salonName: 'Royal Cuts Salon',
+            whatsapp: '919876543210',
+            pinHash: 'fb:' + simpleSaltedHash('1234')
+          },
+          services: [
+            { id: 's1', name: 'Classic Haircut', category: 'Hair', price: 200, duration: 30 },
+            { id: 's2', name: 'Fade & Styling', category: 'Hair', price: 300, duration: 40 },
+            { id: 's3', name: 'Beard Trim & Shape', category: 'Beard', price: 120, duration: 20 },
+            { id: 's4', name: 'Royal Shave (Hot Towel)', category: 'Beard', price: 180, duration: 25 },
+            { id: 's5', name: 'Charcoal Cleanup', category: 'Skin', price: 450, duration: 40 },
+            { id: 's6', name: 'Gold Glow Facial', category: 'Skin', price: 850, duration: 60 },
+            { id: 's7', name: 'Deep Nourish Hair Spa', category: 'Spa', price: 650, duration: 45 },
+            { id: 's8', name: 'Global Hair Color', category: 'Color', price: 950, duration: 60 }
+          ],
+          offers: [
+            { id: 'o1', title: 'Welcome 15% Off', type: 'percent', value: '15', minOrder: 300, active: true },
+            { id: 'o2', title: 'Flat ₹100 Off', type: 'flat', value: '100', minOrder: 600, active: true },
+            { id: 'o3', title: 'Free Head Massage', type: 'addon', value: 'Free 10-min Head Massage', minOrder: 400, active: true }
+          ],
+          bookings: [
+            {
+              id: 'b101',
+              name: 'Aarav Mehta',
+              phone: '9820012345',
+              date: todayStr,
+              time: '11:30',
+              services: ['Classic Haircut', 'Beard Trim & Shape'],
+              subtotal: 320,
+              discount: 48,
+              freeAddon: '',
+              total: 272,
+              status: 'Completed',
+              createdAt: Date.now() - 3600000
+            }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.settings && Array.isArray(parsed.services)) {
+              return parsed;
+            }
+          }
+        } catch (err) {
+          console.error('Failed to load state:', err);
+        }
+        const def = getDefaultData();
+        saveState(def);
+        return def;
+      }
+
+      function saveState(data) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (err) {
+          console.error('Failed to save state:', err);
+        }
+      }
+
+      // App Runtime State
+      let state = loadState();
+      let isOwnerUnlocked = false;
+      let activeCategory = 'All';
+      let selectedServiceIds = [];
+      let pinBuffer = '';
+
+      // DOM Helpers
+      const $ = id => document.getElementById(id);
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      function openModal(id) {
+        const el = $(id);
+        if (el) el.classList.add('open');
+      }
+
+      function closeModal(id) {
+        const el = $(id);
+        if (el) el.classList.remove('open');
+      }
+
+      // Escape HTML to prevent XSS
+      function esc(str) {
+        return String(str).replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      // Calculate Booking Totals
+      function calculateCartTotals() {
+        const items = selectedServiceIds
+          .map(id => state.services.find(s => s.id === id))
+          .filter(Boolean);
+        const subtotal = items.reduce((sum, s) => sum + Number(s.price || 0), 0);
+        const offerId = $('bookingOfferSelect').value;
+        const offer = state.offers.find(o => o.id === offerId && o.active);
+
+        let discount = 0;
+        let discountLabel = '';
+        let freeAddon = '';
+
+        if (offer && subtotal >= Number(offer.minOrder || 0)) {
+          if (offer.type === 'percent') {
+            discount = Math.round((subtotal * Number(offer.value || 0)) / 100);
+            discountLabel = `${offer.title} (${offer.value}%)`;
+          } else if (offer.type === 'flat') {
+            discount = Math.min(subtotal, Number(offer.value || 0));
+            discountLabel = `${offer.title} (Flat ₹${offer.value})`;
+          } else if (offer.type === 'addon') {
+            freeAddon = String(offer.value || '');
+          }
+        }
+
+        const total = Math.max(0, subtotal - discount);
+        return { items, subtotal, discount, discountLabel, freeAddon, total, offer };
+      }
+
+      // ==================== RENDER FUNCTIONS ====================
+
+      function renderHeader() {
+        $('headerSalonName').textContent = state.settings.salonName || 'Royal Cuts Salon';
+        if (isOwnerUnlocked) {
+          $('ownerToggleIcon').className = 'fa-solid fa-store text-emerald-400';
+          $('ownerToggleText').textContent = 'Customer';
+        } else {
+          $('ownerToggleIcon').className = 'fa-solid fa-lock text-amber-400';
+          $('ownerToggleText').textContent = 'Owner';
+        }
+      }
+
+      function renderCustomerOffers() {
+        const activeOffers = state.offers.filter(o => o.active);
+        const section = $('customerOffersSection');
+        const list = $('customerOffersList');
+        if (activeOffers.length === 0) {
+          section.classList.add('hidden');
+          return;
+        }
+        section.classList.remove('hidden');
+        list.innerHTML = activeOffers.map(o => {
+          const badge = o.type === 'percent' ? `${o.value}% OFF` : o.type === 'flat' ? `₹${o.value} OFF` : 'FREE ADD-ON';
+          const desc = o.type === 'addon' ? o.value : `Min order ₹${o.minOrder || 0}`;
+          return `
+            <div class="min-w-[200px] bg-gradient-to-br from-amber-500/20 via-slate-800 to-slate-800 border border-amber-500/35 rounded-2xl p-3 shrink-0">
+              <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 mb-1.5">${esc(badge)}</span>
+              <p class="text-sm font-bold text-white leading-tight">${esc(o.title)}</p>
+              <p class="text-[11px] text-slate-300 mt-1">${esc(desc)}</p>
+            </div>
+          `;
+        }).join('');
+
+        // Update Offer Select Dropdown
+        const prevVal = $('bookingOfferSelect').value;
+        $('bookingOfferSelect').innerHTML = `<option value="">No offer selected</option>` + activeOffers.map(o => {
+          const label = o.type === 'percent' ? `${o.title} (${o.value}% off, min ₹${o.minOrder || 0})`
+            : o.type === 'flat' ? `${o.title} (₹${o.value} off, min ₹${o.minOrder || 0})`
+            : `${o.title} (Free: ${o.value}, min ₹${o.minOrder || 0})`;
+          return `<option value="${esc(o.id)}">${esc(label)}</option>`;
+        }).join('');
+        if (prevVal && activeOffers.some(o => o.id === prevVal)) {
+          $('bookingOfferSelect').value = prevVal;
+        }
+      }
+
+      function renderCustomerServices() {
+        const categories = ['All', ...new Set(state.services.map(s => s.category))];
+        $('categoryFilters').innerHTML = categories.map(cat => {
+          const active = cat === activeCategory;
+          return `
+            <button type="button" data-cat="${esc(cat)}"
+              class="px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition cursor-pointer ${
+                active ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 border border-slate-700'
+              }">${esc(cat)}</button>
+          `;
+        }).join('');
+
+        const filtered = activeCategory === 'All'
+          ? state.services
+          : state.services.filter(s => s.category === activeCategory);
+
+        if (filtered.length === 0) {
+          $('customerServicesList').innerHTML = `<p class="text-center text-sm text-slate-400 py-8">No services found.</p>`;
+          return;
+        }
+
+        $('customerServicesList').innerHTML = filtered.map(s => {
+          const selected = selectedServiceIds.includes(s.id);
+          return `
+            <div data-toggle-srv="${esc(s.id)}"
+              class="flex items-center justify-between p-3.5 rounded-2xl border transition cursor-pointer active:scale-[0.99] ${
+                selected
+                  ? 'bg-amber-500/15 border-amber-500/60'
+                  : 'bg-slate-800/70 border-slate-700/70 hover:border-slate-600'
+              }">
+              <div class="min-w-0 pr-3">
+                <p class="text-sm font-bold text-white truncate">${esc(s.name)}</p>
+                <p class="text-xs text-slate-400 mt-0.5">${esc(s.category)} • ${s.duration || 30} mins</p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="text-sm font-extrabold text-amber-400">₹${s.price}</span>
+                <span class="w-8 h-8 rounded-xl flex items-center justify-center text-sm ${
+                  selected ? 'bg-amber-500 text-slate-950' : 'bg-slate-700 text-slate-200'
+                }">
+                  <i class="fa-solid ${selected ? 'fa-check' : 'fa-plus'}"></i>
+                </span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderCartAndBookingSummary() {
+        const { items, subtotal, discount, discountLabel, freeAddon, total } = calculateCartTotals();
+        const badge = $('cartCountBadge');
+        const floatBar = $('floatingCartBar');
+
+        if (items.length > 0 && !isOwnerUnlocked && !$('custTabRatecard').classList.contains('hidden')) {
+          floatBar.classList.remove('hidden');
+          $('floatCartText').textContent = `${items.length} service${items.length > 1 ? 's' : ''} selected`;
+          $('floatCartTotal').textContent = `₹${total}`;
+        } else {
+          floatBar.classList.add('hidden');
+        }
+
+        if (items.length > 0) {
+          badge.classList.remove('hidden');
+          badge.textContent = items.length;
+        } else {
+          badge.classList.add('hidden');
+        }
+
+        if (items.length === 0) {
+          $('selectedServicesSummary').innerHTML = `<p class="text-xs text-slate-400 py-2">No services selected yet. Go to <strong>Rate Card</strong> to add services.</p>`;
+          $('bookingPriceBreakdown').classList.add('hidden');
+          return;
+        }
+
+        $('selectedServicesSummary').innerHTML = items.map(s => `
+          <div class="flex items-center justify-between bg-slate-900/70 rounded-xl px-3 py-2">
+            <div>
+              <p class="text-sm font-semibold text-white">${esc(s.name)}</p>
+              <p class="text-[11px] text-slate-400">${s.duration || 30} mins</p>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="text-sm font-bold text-amber-400">₹${s.price}</span>
+              <button type="button" data-remove-srv="${esc(s.id)}" class="text-rose-400 hover:text-rose-300 text-xs p-1 cursor-pointer">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `).join('');
+
+        $('bookingPriceBreakdown').classList.remove('hidden');
+        $('bkSubtotal').textContent = `₹${subtotal}`;
+        if (discount > 0) {
+          $('bkDiscountRow').classList.remove('hidden');
+          $('bkDiscountLabel').textContent = discountLabel;
+          $('bkDiscountAmount').textContent = `-₹${discount}`;
+        } else {
+          $('bkDiscountRow').classList.add('hidden');
+        }
+        if (freeAddon) {
+          $('bkFreeAddonRow').classList.remove('hidden');
+          $('bkFreeAddonText').textContent = freeAddon;
+        } else {
+          $('bkFreeAddonRow').classList.add('hidden');
+        }
+        $('bkTotal').textContent = `₹${total}`;
+      }
+
+      function renderOwnerDashboard() {
+        const todayStr = new Date().toISOString().split('T')[0];
+        const todayCompleted = state.bookings.filter(b => b.date === todayStr && b.status === 'Completed');
+        const todayIncome = todayCompleted.reduce((sum, b) => sum + Number(b.total || 0), 0);
+        const totalRevenue = state.bookings.filter(b => b.status === 'Completed').reduce((sum, b) => sum + Number(b.total || 0), 0);
+        const pendingCount = state.bookings.filter(b => b.status === 'Pending').length;
+
+        $('kpiTodayIncome').textContent = `₹${todayIncome}`;
+        $('kpiTodayCompleted').textContent = `${todayCompleted.length} completed today`;
+        $('kpiPendingCount').textContent = String(pendingCount);
+        $('kpiTotalRevenue').textContent = `Total: ₹${totalRevenue}`;
+
+        // Bookings list
+        $('bookingsCountLabel').textContent = `${state.bookings.length} total`;
+        if (state.bookings.length === 0) {
+          $('ownerBookingsList').innerHTML = `<p class="text-center text-sm text-slate-400 py-8">No bookings yet.</p>`;
+        } else {
+          const sorted = [...state.bookings].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          $('ownerBookingsList').innerHTML = sorted.map(b => {
+            const statusColor = b.status === 'Completed' ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+              : b.status === 'Cancelled' ? 'bg-rose-500/20 text-rose-400 border-rose-500/30'
+              : 'bg-amber-500/20 text-amber-300 border-amber-500/30';
+            return `
+              <div class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-3.5 space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <p class="text-sm font-bold text-white">${esc(b.name)} <span class="text-xs font-normal text-slate-400">• ${esc(b.phone)}</span></p>
+                    <p class="text-xs text-slate-400 mt-0.5"><i class="fa-regular fa-calendar mr-1"></i>${esc(b.date)} at ${esc(b.time)}</p>
+                  </div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${statusColor}">${esc(b.status)}</span>
+                </div>
+                <p class="text-xs text-slate-300">${esc((b.services || []).join(', '))}</p>
+                ${b.freeAddon ? `<p class="text-[11px] text-amber-300"><i class="fa-solid fa-gift mr-1"></i>${esc(b.freeAddon)}</p>` : ''}
+                <div class="flex items-center justify-between pt-2 border-t border-slate-700/60">
+                  <span class="text-sm font-extrabold text-amber-400">₹${b.total}</span>
+                  <div class="flex gap-2">
+                    ${b.status !== 'Completed' ? `<button type="button" data-bk-status="${esc(b.id)}|Completed" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold cursor-pointer">Complete</button>` : ''}
+                    ${b.status !== 'Cancelled' ? `<button type="button" data-bk-status="${esc(b.id)}|Cancelled" class="px-2.5 py-1 rounded-lg bg-rose-600/80 text-white text-xs font-semibold cursor-pointer">Cancel</button>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Owner Services List
+        $('ownerServicesList').innerHTML = state.services.map(s => `
+          <div class="flex items-center justify-between bg-slate-800/70 border border-slate-700/70 rounded-2xl p-3">
+            <div class="min-w-0 pr-2">
+              <p class="text-sm font-bold text-white truncate">${esc(s.name)}</p>
+              <p class="text-xs text-slate-400">${esc(s.category)} • ${s.duration || 30} mins • <span class="text-amber-400 font-semibold">₹${s.price}</span></p>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              <button type="button" data-edit-srv="${esc(s.id)}" class="w-8 h-8 rounded-xl bg-slate-700 text-slate-200 flex items-center justify-center text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
+              <button type="button" data-del-srv="${esc(s.id)}" class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        `).join('');
+
+        // Owner Offers List
+        $('ownerOffersList').innerHTML = state.offers.map(o => `
+          <div class="flex items-center justify-between bg-slate-800/70 border border-slate-700/70 rounded-2xl p-3">
+            <div class="min-w-0 pr-2">
+              <p class="text-sm font-bold text-white truncate">${esc(o.title)}</p>
+              <p class="text-xs text-slate-400">
+                ${o.type === 'percent' ? `${o.value}% off` : o.type === 'flat' ? `₹${o.value} off` : `Free: ${esc(o.value)}`}
+                • Min ₹${o.minOrder || 0}
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" data-toggle-offer="${esc(o.id)}"
+                class="px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer ${o.active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-700 text-slate-400'}">
+                ${o.active ? 'Active' : 'Off'}
+              </button>
+              <button type="button" data-del-offer="${esc(o.id)}" class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        `).join('');
+
+        // Settings
+        $('settingSalonName').value = state.settings.salonName || '';
+        $('settingWhatsapp').value = state.settings.whatsapp || '';
+      }
+
+      function renderAll() {
+        renderHeader();
+        renderCustomerOffers();
+        renderCustomerServices();
+        renderCartAndBookingSummary();
+        if (isOwnerUnlocked) {
+          $('customerView').classList.add('hidden');
+          $('ownerView').classList.remove('hidden');
+          $('floatingCartBar').classList.add('hidden');
+          renderOwnerDashboard();
+        } else {
+          $('customerView').classList.remove('hidden');
+          $('ownerView').classList.add('hidden');
+        }
+      }
+
+      // ==================== TAB SWITCHING ====================
+
+      function switchCustomerTab(tab) {
+        document.querySelectorAll('[data-cust-tab]').forEach(btn => {
+          const isActive = btn.dataset.custTab === tab;
+          btn.classList.toggle('active', isActive);
+          btn.classList.toggle('text-slate-300', !isActive);
+        });
+        $('custTabRatecard').classList.toggle('hidden', tab !== 'ratecard');
+        $('custTabBook').classList.toggle('hidden', tab !== 'book');
+        renderCartAndBookingSummary();
+      }
+
+      function switchOwnerTab(tab) {
+        document.querySelectorAll('[data-owner-tab]').forEach(btn => {
+          const isActive = btn.dataset.ownerTab === tab;
+          btn.classList.toggle('active', isActive);
+          btn.classList.toggle('text-slate-300', !isActive);
+        });
+        $('ownerTabBookings').classList.toggle('hidden', tab !== 'bookings');
+        $('ownerTabServices').classList.toggle('hidden', tab !== 'services');
+        $('ownerTabOffers').classList.toggle('hidden', tab !== 'offers');
+        $('ownerTabSettings').classList.toggle('hidden', tab !== 'settings');
+      }
+
+      // ==================== PIN LOCK ====================
+
+      function updatePinDots() {
+        const dots = $('pinDots').querySelectorAll('span');
+        dots.forEach((dot, idx) => {
+          dot.className = idx < pinBuffer.length
+            ? 'w-3.5 h-3.5 rounded-full bg-amber-400 scale-110 transition'
+            : 'w-3.5 h-3.5 rounded-full bg-slate-700 transition';
+        });
+      }
+
+      async function handlePinKey(key) {
+        $('pinErrorMsg').textContent = '';
+        if (key === 'clear') {
+          pinBuffer = '';
+        } else if (key === 'back') {
+          pinBuffer = pinBuffer.slice(0, -1);
+        } else if (pinBuffer.length < 4) {
+          pinBuffer += key;
+        }
+        updatePinDots();
+
+        if (pinBuffer.length === 4) {
+          const ok = await verifyPin(pinBuffer, state.settings.pinHash);
+          if (ok) {
+            isOwnerUnlocked = true;
+            pinBuffer = '';
+            updatePinDots();
+            closeModal('pinModal');
+            renderAll();
+            showToast('Owner Dashboard unlocked');
+          } else {
+            $('pinErrorMsg').textContent = 'Incorrect PIN. Try again.';
+            pinBuffer = '';
+            setTimeout(updatePinDots, 150);
+          }
+        }
+      }
+
+      // ==================== BOOKING SUBMISSION ====================
+
+      function createBookingObject() {
+        const { items, subtotal, discount, freeAddon, total } = calculateCartTotals();
+        if (items.length === 0) {
+          showToast('Please select at least 1 service');
+          switchCustomerTab('ratecard');
+          return null;
+        }
+        const name = $('custName').value.trim();
+        const phone = $('custPhone').value.trim();
+        const date = $('custDate').value;
+        const time = $('custTime').value;
+
+        if (!name || !phone || !date || !time) {
+          showToast('Please fill all booking details');
+          return null;
+        }
+
+        return {
+          id: 'b' + Date.now().toString().slice(-6),
+          name,
+          phone,
+          date,
+          time,
+          services: items.map(i => i.name),
+          subtotal,
+          discount,
+          freeAddon,
+          total,
+          status: 'Pending',
+          createdAt: Date.now()
+        };
+      }
+
+      function saveBookingAndReset(sendWhatsapp) {
+        const bk = createBookingObject();
+        if (!bk) return;
+
+        state.bookings.push(bk);
+        saveState(state);
+
+        if (sendWhatsapp) {
+          const waNum = String(state.settings.whatsapp || '').replace(/\D/g, '');
+          const msg = [
+            `*New Booking - ${state.settings.salonName}*`,
+            `ID: #${bk.id}`,
+            `Name: ${bk.name}`,
+            `Phone: ${bk.phone}`,
+            `Date: ${bk.date} | Time: ${bk.time}`,
+            `Services: ${bk.services.join(', ')}`,
+            bk.discount > 0 ? `Discount: -₹${bk.discount}` : '',
+            bk.freeAddon ? `Free Add-on: ${bk.freeAddon}` : '',
+            `*Total Payable: ₹${bk.total}*`
+          ].filter(Boolean).join('\n');
+          const url = `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+
+        selectedServiceIds = [];
+        $('bookingForm').reset();
+        $('custDate').value = new Date().toISOString().split('T')[0];
+        $('custTime').value = '12:00';
+        $('bookingOfferSelect').value = '';
+        renderAll();
+        switchCustomerTab('ratecard');
+        showToast(sendWhatsapp ? 'Saved! Opening WhatsApp...' : 'Booking saved successfully!');
+      }
+
+      // ==================== EVENT LISTENERS ====================
+
+      document.addEventListener('click', (e) => {
+        // Close modals
+        const closeBtn = e.target.closest('[data-close-modal]');
+        if (closeBtn) {
+          closeModal(closeBtn.dataset.closeModal);
+          return;
+        }
+        if (e.target.classList.contains('modal-backdrop')) {
+          e.target.classList.remove('open');
+          return;
+        }
+
+        // Customer tab switch
+        const custTab = e.target.closest('[data-cust-tab]');
+        if (custTab) {
+          switchCustomerTab(custTab.dataset.custTab);
+          return;
+        }
+
+        // Owner tab switch
+        const ownerTab = e.target.closest('[data-owner-tab]');
+        if (ownerTab) {
+          switchOwnerTab(ownerTab.dataset.ownerTab);
+          return;
+        }
+
+        // Category filter
+        const catBtn = e.target.closest('[data-cat]');
+        if (catBtn) {
+          activeCategory = catBtn.dataset.cat;
+          renderCustomerServices();
+          return;
+        }
+
+        // Toggle service selection
+        const srvRow = e.target.closest('[data-toggle-srv]');
+        if (srvRow) {
+          const id = srvRow.dataset.toggleSrv;
+          if (selectedServiceIds.includes(id)) {
+            selectedServiceIds = selectedServiceIds.filter(x => x !== id);
+          } else {
+            selectedServiceIds.push(id);
+          }
+          renderCustomerServices();
+          renderCartAndBookingSummary();
+          return;
+        }
+
+        // Remove service from cart
+        const remBtn = e.target.closest('[data-remove-srv]');
+        if (remBtn) {
+          selectedServiceIds = selectedServiceIds.filter(x => x !== remBtn.dataset.removeSrv);
+          renderCustomerServices();
+          renderCartAndBookingSummary();
+          return;
+        }
+
+        // PIN keypad
+        const pinKey = e.target.closest('[data-pin-key]');
+        if (pinKey) {
+          handlePinKey(pinKey.dataset.pinKey);
+          return;
+        }
+
+        // Owner Booking Status update
+        const bkStatus = e.target.closest('[data-bk-status]');
+        if (bkStatus) {
+          const [id, status] = bkStatus.dataset.bkStatus.split('|');
+          const bk = state.bookings.find(x => x.id === id);
+          if (bk) {
+            bk.status = status;
+            saveState(state);
+            renderOwnerDashboard();
+            showToast(`Booking marked ${status}`);
+          }
+          return;
+        }
+
+        // Owner Edit Service
+        const editSrv = e.target.closest('[data-edit-srv]');
+        if (editSrv) {
+          const s = state.services.find(x => x.id === editSrv.dataset.editSrv);
+          if (s) {
+            $('serviceModalTitle').textContent = 'Edit Service';
+            $('srvId').value = s.id;
+            $('srvName').value = s.name;
+            $('srvCategory').value = s.category;
+            $('srvPrice').value = s.price;
+            $('srvDuration').value = s.duration || 30;
+            openModal('serviceModal');
+          }
+          return;
+        }
+
+        // Owner Delete Service
+        const delSrv = e.target.closest('[data-del-srv]');
+        if (delSrv) {
+          state.services = state.services.filter(x => x.id !== delSrv.dataset.delSrv);
+          selectedServiceIds = selectedServiceIds.filter(x => x !== delSrv.dataset.delSrv);
+          saveState(state);
+          renderAll();
+          showToast('Service deleted');
+          return;
+        }
+
+        // Owner Toggle Offer
+        const togOffer = e.target.closest('[data-toggle-offer]');
+        if (togOffer) {
+          const o = state.offers.find(x => x.id === togOffer.dataset.toggleOffer);
+          if (o) {
+            o.active = !o.active;
+            saveState(state);
+            renderAll();
+            showToast(o.active ? 'Offer activated' : 'Offer disabled');
+          }
+          return;
+        }
+
+        // Owner Delete Offer
+        const delOffer = e.target.closest('[data-del-offer]');
+        if (delOffer) {
+          state.offers = state.offers.filter(x => x.id !== delOffer.dataset.delOffer);
+          saveState(state);
+          renderAll();
+          showToast('Offer deleted');
+        }
+      });
+
+      // Top Owner / Customer toggle button
+      $('ownerToggleBtn').addEventListener('click', () => {
+        if (isOwnerUnlocked) {
+          isOwnerUnlocked = false;
+          renderAll();
+          showToast('Switched to Customer View');
+        } else {
+          pinBuffer = '';
+          $('pinErrorMsg').textContent = '';
+          updatePinDots();
+          openModal('pinModal');
+        }
+      });
+
+      $('logoutOwnerBtn').addEventListener('click', () => {
+        isOwnerUnlocked = false;
+        renderAll();
+        showToast('Owner Dashboard locked');
+      });
+
+      $('goToBookBtn').addEventListener('click', () => switchCustomerTab('book'));
+
+      $('clearCartBtn').addEventListener('click', () => {
+        selectedServiceIds = [];
+        renderCustomerServices();
+        renderCartAndBookingSummary();
+      });
+
+      $('bookingOfferSelect').addEventListener('change', renderCartAndBookingSummary);
+
+      $('bookingForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        saveBookingAndReset(false);
+      });
+
+      $('whatsappBookingBtn').addEventListener('click', () => {
+        saveBookingAndReset(true);
+      });
+
+      // Add Service Modal Trigger
+      $('openAddServiceBtn').addEventListener('click', () => {
+        $('serviceModalTitle').textContent = 'Add Service';
+        $('serviceForm').reset();
+        $('srvId').value = '';
+        openModal('serviceModal');
+      });
+
+      $('serviceForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = $('srvId').value;
+        const payload = {
+          id: id || 's' + Date.now().toString().slice(-6),
+          name: $('srvName').value.trim(),
+          category: $('srvCategory').value,
+          price: Number($('srvPrice').value),
+          duration: Number($('srvDuration').value) || 30
+        };
+        if (id) {
+          const idx = state.services.findIndex(s => s.id === id);
+          if (idx > -1) state.services[idx] = payload;
+        } else {
+          state.services.push(payload);
+        }
+        saveState(state);
+        closeModal('serviceModal');
+        renderAll();
+        showToast(id ? 'Service updated' : 'Service added');
+      });
+
+      // Add Offer Modal Trigger
+      $('openAddOfferBtn').addEventListener('click', () => {
+        $('offerForm').reset();
+        $('offValueLabel').textContent = 'Value (%)';
+        $('offValue').placeholder = '20';
+        openModal('offerModal');
+      });
+
+      $('offType').addEventListener('change', () => {
+        const type = $('offType').value;
+        if (type === 'percent') {
+          $('offValueLabel').textContent = 'Discount (%)';
+          $('offValue').placeholder = '20';
+        } else if (type === 'flat') {
+          $('offValueLabel').textContent = 'Discount (₹)';
+          $('offValue').placeholder = '100';
+        } else {
+          $('offValueLabel').textContent = 'Free Add-on Name';
+          $('offValue').placeholder = 'Free Head Massage';
+        }
+      });
+
+      $('offerForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.offers.push({
+          id: 'o' + Date.now().toString().slice(-6),
+          title: $('offTitle').value.trim(),
+          type: $('offType').value,
+          value: $('offValue').value.trim(),
+          minOrder: Number($('offMinOrder').value) || 0,
+          active: true
+        });
+        saveState(state);
+        closeModal('offerModal');
+        renderAll();
+        showToast('Offer created');
+      });
+
+      // Save Settings
+      $('settingsForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.settings.salonName = $('settingSalonName').value.trim() || 'Royal Cuts Salon';
+        state.settings.whatsapp = $('settingWhatsapp').value.trim();
+        saveState(state);
+        renderHeader();
+        showToast('Salon settings saved');
+      });
+
+      // Change Owner PIN
+      $('changePinForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const cur = $('currentPinInput').value.trim();
+        const next = $('newPinInput').value.trim();
+        if (!/^\d{4}$/.test(next)) {
+          showToast('New PIN must be 4 digits');
+          return;
+        }
+        const ok = await verifyPin(cur, state.settings.pinHash);
+        if (!ok) {
+          showToast('Current PIN is incorrect');
+          return;
+        }
+        state.settings.pinHash = await hashPin(next);
+        saveState(state);
+        $('changePinForm').reset();
+        showToast('Owner PIN updated successfully');
+      });
+
+      // Init defaults
+      $('custDate').value = new Date().toISOString().split('T')[0];
+      $('custTime').value = '12:00';
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
